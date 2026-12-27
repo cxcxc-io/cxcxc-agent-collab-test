@@ -1,0 +1,17 @@
+name: docker-test
+on:
+  push:
+    branches: [docker-test]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker build -q -t agent-collab-site .
+          docker run -d --name ok -p 80:8080 agent-collab-site
+          docker run -d --name bad -p 81:80 agent-collab-site
+          sleep 4
+          echo "RESULT 80:8080 $(curl -s -m 5 localhost:80 | grep -o '<h1>.*</h1>')"
+          echo "RESULT 81:80 $(curl -s -m 5 -o /dev/null -w '%{http_code} exit=%{exitcode}' localhost:81 || true)"
+          echo "RESULT ports $(docker inspect ok --format '{{json .Config.ExposedPorts}}')"
