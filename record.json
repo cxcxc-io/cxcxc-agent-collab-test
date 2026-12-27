@@ -1,6 +1,108 @@
 {
  "group": "cxcxc-agent-collab-test",
  "repo": "https://github.com/cxcxc-io/cxcxc-agent-collab-test",
- "exportedAt": "2026-12-27T22:13:12.992Z",
- "events": []
+ "exportedAt": "2026-12-27T22:16:25.112Z",
+ "events": [
+  {
+   "t": "2026-12-27T21:33:37Z",
+   "who": "BingHongLi",
+   "type": "open",
+   "card": 1,
+   "title": "測試卡：請確認容器 port",
+   "to": "BingHongLi"
+  },
+  {
+   "t": "2026-12-27T21:35:03Z",
+   "who": "BingHongLi",
+   "type": "open",
+   "card": 2,
+   "title": "測試卡 2：網站打不開",
+   "to": "BingHongLi"
+  },
+  {
+   "t": "2026-12-27T21:35:05Z",
+   "who": "BingHongLi",
+   "type": "comment",
+   "card": 2,
+   "text": "[移卡] Todo → In progress｜測試回報"
+  },
+  {
+   "t": "2026-12-27T21:35:05Z",
+   "who": "BingHongLi",
+   "type": "move",
+   "card": 2,
+   "to": "block"
+  },
+  {
+   "t": "2026-12-27T22:12:16Z",
+   "who": "BingHongLi",
+   "type": "open",
+   "card": 4,
+   "title": "寫 Dockerfile，把網站包成映像檔",
+   "to": "BingHongLi"
+  },
+  {
+   "t": "2026-12-27T22:12:17Z",
+   "who": "BingHongLi",
+   "type": "move",
+   "card": 4,
+   "to": "todo"
+  },
+  {
+   "t": "2026-12-27T22:12:21Z",
+   "who": "BingHongLi",
+   "type": "move",
+   "card": 4,
+   "to": "doing"
+  },
+  {
+   "t": "2026-12-27T22:12:22Z",
+   "who": "BingHongLi",
+   "type": "comment",
+   "card": 4,
+   "text": "[移卡] 進行中\n做了什麼：接下這張卡"
+  },
+  {
+   "t": "2026-12-27T22:12:25Z",
+   "who": "BingHongLi",
+   "type": "move",
+   "card": 4,
+   "to": "block"
+  },
+  {
+   "t": "2026-12-27T22:12:26Z",
+   "who": "BingHongLi",
+   "type": "comment",
+   "card": 4,
+   "text": "[移卡] 卡住\n做了什麼：不知道 port"
+  },
+  {
+   "t": "2026-12-27T22:12:30Z",
+   "who": "BingHongLi",
+   "type": "move",
+   "card": 4,
+   "to": "doing"
+  },
+  {
+   "t": "2026-12-27T22:12:31Z",
+   "who": "BingHongLi",
+   "type": "comment",
+   "card": 4,
+   "text": "[移卡] 進行中\nport 是 8080"
+  },
+  {
+   "t": "2026-12-27T22:12:34Z",
+   "who": "BingHongLi",
+   "type": "move",
+   "card": 4,
+   "to": "review"
+  },
+  {
+   "t": "2026-12-27T22:12:35Z",
+   "who": "BingHongLi",
+   "type": "comment",
+   "card": 4,
+   "text": "[移卡] 待驗收\n結果：build 成功"
+  }
+ ]
 }
