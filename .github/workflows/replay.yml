@@ -37,10 +37,6 @@ jobs:
           git fetch -q --depth 1 origin replay-data && git worktree add -q data FETCH_HEAD || mkdir -p data
           node tools/export.mjs data/events site/record.json
           cp report/index.html site/index.html
-      - name: 測試用，把紀錄檔撐大
-        run: |
-          node -e 'const f="site/record.json",r=JSON.parse(fs.readFileSync(f));const c=r.events.find(e=>e.type==="open");for(let i=0;i<900;i++)r.events.push({t:r.exportedAt,who:c.who,type:"comment",card:c.card,text:"壓力測試 "+i+" 這是一則長度普通的中文回報留言"});fs.writeFileSync(f,JSON.stringify(r,null,1))'
-          ls -l site/record.json
       - name: 把紀錄檔存回 replay-data
         run: |
           gh api "$R/git/ref/heads/replay-data" >/dev/null 2>&1 || gh api -X POST "$R/git/refs" -f ref=refs/heads/replay-data -f sha="$GITHUB_SHA" >/dev/null
