@@ -1,0 +1,25 @@
+name: record-move
+on:
+  issues:
+    types: [opened, status_changed, closed, reopened, labeled, unlabeled]
+permissions:
+  contents: write
+  issues: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Save event as one file on the replay-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -c '{at:(.issue.updated_at), action, issue:.issue.number, title:.issue.title, from:.changes.status.from, to:.status, now:.issue.status, label:.label.name, actor:.sender.login}' "$GITHUB_EVENT_PATH" > ev.json
+          cat ev.json
+          F="events/${GITHUB_RUN_ID}.json"
+          R="repos/$GITHUB_REPOSITORY"
+          gh api "$R/git/ref/heads/replay-data" >/dev/null 2>&1 || gh api -X POST "$R/git/refs" -f ref=refs/heads/replay-data -f sha="$GITHUB_SHA" || true
+          for i in 1 2 3 4 5 6; do
+            gh api -X PUT "$R/contents/$F" -f message="event $GITHUB_RUN_ID" -f branch=replay-data -f content="$(base64 -w0 ev.json)" >/dev/null && exit 0
+            sleep $((RANDOM % 5 + i))
+          done
+          exit 1
