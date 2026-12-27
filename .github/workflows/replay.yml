@@ -19,6 +19,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     env:
       GH_TOKEN: ${{ github.token }}
       R: repos/${{ github.repository }}
@@ -34,13 +37,18 @@ jobs:
           git fetch -q --depth 1 origin replay-data && git worktree add -q data FETCH_HEAD || mkdir -p data
           node tools/export.mjs data/events site/record.json
           cp report/index.html site/index.html
+      - name: 測試用，把紀錄檔撐大
+        run: |
+          node -e 'const f="site/record.json",r=JSON.parse(fs.readFileSync(f));const c=r.events.find(e=>e.type==="open");for(let i=0;i<900;i++)r.events.push({t:r.exportedAt,who:c.who,type:"comment",card:c.card,text:"壓力測試 "+i+" 這是一則長度普通的中文回報留言"});fs.writeFileSync(f,JSON.stringify(r,null,1))'
+          ls -l site/record.json
       - name: 把紀錄檔存回 replay-data
         run: |
           gh api "$R/git/ref/heads/replay-data" >/dev/null 2>&1 || gh api -X POST "$R/git/refs" -f ref=refs/heads/replay-data -f sha="$GITHUB_SHA" >/dev/null
+          base64 -w0 site/record.json > content.txt
           for i in 1 2 3 4 5; do
             sha=$(gh api "$R/contents/record.json?ref=replay-data" --jq .sha 2>/dev/null || true)
             case "$sha" in *message*) sha="";; esac
-            jq -n --arg c "$(base64 -w0 site/record.json)" --arg s "$sha" '{message:"update record.json",branch:"replay-data",content:$c}+(if $s=="" then {} else {sha:$s} end)' > put.json
+            jq -n --rawfile c content.txt --arg s "$sha" '{message:"update record.json",branch:"replay-data",content:$c}+(if $s=="" then {} else {sha:$s} end)' > put.json
             gh api -X PUT "$R/contents/record.json" --input put.json >/dev/null && exit 0
             sleep $((RANDOM % 4 + i))
           done

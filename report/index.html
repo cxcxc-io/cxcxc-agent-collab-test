@@ -147,7 +147,7 @@ const RULES=[
  ["r","待驗收超過 "+LIMIT.review+" 天","做完了沒人看，後面的人只能等。"],
  ["r","移卡沒留回報","移卡前後 "+LIMIT.reply+" 分鐘內沒有留言，事後查不出為什麼移。"],
  ["r","自己驗收自己的卡","負責做的人自己移到「完成」，等於沒有人檢查。"],
- ["r","手上有卡，"+LIMIT.silent+" 天沒動作","還有沒完成的卡，但人不見了。工作都做完的人不算。"],
+ ["r","手上有卡，"+LIMIT.silent+" 天沒動作","還有沒完成的卡，但人不見了。工作都做完，或只等別人驗收的人不算。"],
  ["y","開給別人的卡 "+LIMIT.claim+" 天沒人接","對方的 agent 可能沒看到，要再提醒一次。"],
  ["y","進行中超過 "+LIMIT.doing+" 天","可能切得太大，建議拆成小卡。"],
  ["y","一個人同時做 "+LIMIT.wip+" 張以上","同時開太多張，每張都會變慢。"]];
@@ -159,7 +159,7 @@ function build(raw,fname){
   if(!raw||!Array.isArray(raw.events)||!raw.events.length)throw Error("沒有事件");
   const ev=raw.events.map(e=>({...e,at:Date.parse(e.t)})).filter(e=>!isNaN(e.at)&&e.who&&e.type).sort((a,b)=>a.at-b.at);
   if(!ev.length)throw Error("沒有可讀的事件");
-  const g={name:String(raw.group||fname),repo:String(raw.repo||""),t0:ev[0].at,end:Date.parse(raw.exportedAt)||ev.at(-1).at,who:new Map(),alerts:[]};
+  const g={name:String(fname&&!/^record/i.test(fname)?fname:raw.group||fname),repo:String(raw.repo||""),t0:ev[0].at,end:Date.parse(raw.exportedAt)||ev.at(-1).at,who:new Map(),alerts:[]};
   // 機甲依「誰最早在 repo 留下第一筆動作」分配
   ev.forEach(e=>{if(!g.who.has(e.who))g.who.set(e.who,MECH[g.who.size%9])});
   const al=(lv,at,card,who,text,short)=>g.alerts.push({at,type:"alert",lv,card,who,text,short});
@@ -173,7 +173,7 @@ function build(raw,fname){
     if(!ev.some(x=>x.type==="comment"&&x.card===e.card&&x.who===e.who&&Math.abs(x.at-e.at)<=LIMIT.reply*6e4))
       al("r",e.at+1,e.card,e.who,`${name(e.who)}把 #${e.card} 移到「${COL[e.to]||e.to}」，沒有留回報`,"移卡沒留回報");
     if(e.to==="done"&&e.who===c.own)al("r",e.at+2,e.card,e.who,`${name(e.who)}自己驗收自己的 #${e.card}`,`#${e.card} 自己驗收自己`);
-    if(e.to==="doing"&&c.col==="todo")c.own=e.who;
+    if((e.to==="doing"&&c.col==="todo")||e.to==="review")c.own=e.who; // 誰送驗收，這張就算誰做的
     c.col=e.to;c.at=e.at;
     const w=[...cards.values()].filter(x=>x.col==="doing"&&x.own===c.own).length;
     if(e.to==="doing"&&w>=LIMIT.wip)al("y",e.at+3,e.card,c.own,`${name(c.own)}同時在做 ${w} 張卡`,`${name(c.own)}同時做 ${w} 張`);
@@ -187,7 +187,7 @@ function build(raw,fname){
   g.silent=new Set();
   g.who.forEach((mm,w)=>{const ts=ev.filter(e=>e.who===w).map(e=>e.at).concat(g.end);
     for(let i=1;i<ts.length;i++){const t=ts[i-1]+LIMIT.silent*DAY;
-      if(ts[i]>t&&spans.some(c=>c.own===w&&c.at<=t&&c.end>=t)){al("r",t,null,w,`${name(w)}手上有卡，連續 ${LIMIT.silent} 天沒有動作`,`${name(w)} ${days(ts[i-1],ts[i])} 天沒動作`);if(i===ts.length-1)g.silent.add(w)}}});
+      if(ts[i]>t&&spans.some(c=>c.own===w&&c.col!=="review"&&c.at<=t&&c.end>=t)){al("r",t,null,w,`${name(w)}手上有卡，連續 ${LIMIT.silent} 天沒有動作`,`${name(w)} ${days(ts[i-1],ts[i])} 天沒動作`);if(i===ts.length-1)g.silent.add(w)}}});
   g.ev=[...ev,...g.alerts].sort((a,b)=>a.at-b.at);
   g.red=g.alerts.filter(a=>a.lv==="r").length;g.yel=g.alerts.length-g.red;
   g.last=state(g,g.ev.length);
@@ -197,7 +197,7 @@ function state(g,n){ // 播到第 n 筆時，每張卡在哪一欄
   const cards=new Map();
   for(let i=0;i<n;i++){const e=g.ev[i];
     if(e.type==="open")cards.set(e.card,{id:e.card,title:e.title||"",col:"todo",who:e.to||e.who,seq:i});
-    else if(e.type==="move"&&cards.has(e.card)){const c=cards.get(e.card);c.col=COL[e.to]?e.to:c.col;if(e.to==="doing"&&!c.took){c.who=e.who;c.took=1}c.seq=i}}
+    else if(e.type==="move"&&cards.has(e.card)){const c=cards.get(e.card);c.col=COL[e.to]?e.to:c.col;if((e.to==="doing"&&!c.took)||e.to==="review"){c.who=e.who;c.took=1}c.seq=i}}
   return cards;
 }
 const name=w=>names.get(String(w).toLowerCase())||w;
